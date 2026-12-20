@@ -38,3 +38,4 @@ use the editor.
 - Enquiries are written only by the `submitEnquiry` server function. Why: visitors must never get read or write access to the enquiries table.
 - Uploaded media lives in the private `media` bucket and is served by `/api/public/media/$`. Why: the workspace blocks public buckets.
 - Decorative 3D uses three.js with React Three Fiber, lazy-loaded through `Motion3D` (browser only, paused off-screen, skipped for reduced motion). Before changing it, read the `3d-game` skill when it is in your skill list. Why: flicker, freezes and lag in a three.js scene have causes that the obvious fix misses.
+- AI features call the Lovable AI Gateway through `@lovable.dev/ai-gateway` in admin-only server functions (`requireSupabaseAuth` + `has_role`), and the prompt is built from database facts by a pure, tested builder (`src/lib/reply-brief.ts`). Why: AI text must never state a price or date the admin area does not hold, and AI usage must not be reachable by visitors.

@@ -1,0 +1,1 @@
+ALTER TABLE public.enquiries ADD COLUMN reply_draft text NOT NULL DEFAULT '';

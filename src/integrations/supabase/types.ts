@@ -190,6 +190,7 @@ export type Database = {
           package_title: string
           page_url: string
           phone: string
+          reply_draft: string
           requirements: string
           rooms: number
           source: string
@@ -211,6 +212,7 @@ export type Database = {
           package_title?: string
           page_url?: string
           phone: string
+          reply_draft?: string
           requirements?: string
           rooms?: number
           source?: string
@@ -231,6 +233,7 @@ export type Database = {
           package_title?: string
           page_url?: string
           phone?: string
+          reply_draft?: string
           requirements?: string
           rooms?: number
           source?: string

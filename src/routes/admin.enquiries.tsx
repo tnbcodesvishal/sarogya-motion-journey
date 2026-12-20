@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, MessageCircle } from "lucide-react";
+import { Copy, Download, MessageCircle, Sparkles } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +18,7 @@ import { ENQUIRY_STATUSES } from "@/lib/site-config";
 import { formatDate } from "@/lib/format";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { downloadBlob } from "@/lib/download";
+import { draftEnquiryReply } from "@/lib/enquiry-reply.functions";
 
 export const Route = createFileRoute("/admin/enquiries")({ component: Enquiries });
 
@@ -65,7 +67,7 @@ function Enquiries() {
 
   const save = useMutation({
     mutationFn: async (e: Enquiry) => {
-      const { error } = await supabase.from("enquiries").update({ status: e.status, notes: e.notes, updated_at: new Date().toISOString() }).eq("id", e.id);
+      const { error } = await supabase.from("enquiries").update({ status: e.status, notes: e.notes, reply_draft: e.reply_draft, updated_at: new Date().toISOString() }).eq("id", e.id);
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
@@ -74,6 +76,21 @@ function Enquiries() {
       void qc.invalidateQueries({ queryKey: ["admin"] });
     },
     onError: (err) => toast.error(err.message),
+  });
+
+  const draftFn = useServerFn(draftEnquiryReply);
+  const draft = useMutation({
+    mutationFn: async (enquiryId: string) => ({ enquiryId, result: await draftFn({ data: { enquiryId } }) }),
+    onSuccess: ({ enquiryId, result }) => {
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setOpen((cur) => (cur && cur.id === enquiryId ? { ...cur, reply_draft: result.draft } : cur));
+      toast.success("Draft ready — check it before sending");
+      void qc.invalidateQueries({ queryKey: ["admin", "enquiries"] });
+    },
+    onError: () => toast.error("The draft could not be created. Please try again."),
   });
 
   async function exportCsv() {
@@ -199,6 +216,26 @@ function Enquiries() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="rounded-xl border p-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                  <Label htmlFor="e-reply">Reply to customer</Label>
+                  <Button type="button" variant="outline" size="sm" disabled={draft.isPending} onClick={() => draft.mutate(open.id)}>
+                    <Sparkles /> {draft.isPending ? "Drafting…" : open.reply_draft ? "Redraft with AI" : "Draft with AI"}
+                  </Button>
+                </div>
+                <Textarea id="e-reply" rows={8} value={open.reply_draft} onChange={(ev) => setOpen({ ...open, reply_draft: ev.target.value })} placeholder="Write a reply, or let AI draft one from this enquiry's details." className="mt-2" />
+                <p className="mt-2 text-xs text-muted-foreground">AI drafts use only this enquiry and the package details saved here. Read the draft before sending — nothing is sent automatically.</p>
+                {open.reply_draft.trim() ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button asChild size="sm">
+                      <a href={whatsappUrl(open.phone, open.reply_draft)} target="_blank" rel="noopener noreferrer"><MessageCircle /> Send on WhatsApp</a>
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(open.reply_draft).then(() => toast.success("Reply copied"), () => toast.error("Could not copy. Select the text and copy it."))}>
+                      <Copy /> Copy
+                    </Button>
+                  </div>
+                ) : null}
               </div>
               <div>
                 <Label htmlFor="e-notes">Internal notes</Label>
