@@ -8,11 +8,16 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
   return res.data;
 }
 
+// The settings record is admin-only in the database; visitors get just these display fields, read on the server.
+const PUBLIC_SETTINGS =
+  "whatsapp_number, phone, email, address, support_hours, instagram_url, facebook_url, youtube_url, site_url, hero_headline, hero_subheading, hero_image_url, hero_video_url, promo_banner, privacy_policy, terms_conditions, refund_policy" as const;
+
 export async function loadSiteContent() {
   const db = publicClient();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const today = new Date().toISOString().slice(0, 10);
   const [settings, destinations, packages, departures, testimonials, gallery, faqs] = await Promise.all([
-    db.from("site_settings").select("*").eq("id", 1).single(),
+    supabaseAdmin.from("site_settings").select(PUBLIC_SETTINGS).eq("id", 1).single(),
     db.from("destinations").select("*").eq("is_published", true).order("sort_order"),
     db.from("packages").select("*").eq("is_published", true).order("sort_order"),
     db

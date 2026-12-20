@@ -33,6 +33,7 @@ use the editor.
 
 - Stack: TanStack Start + Lovable Cloud (not Next.js/Vercel, which the original brief named). Why: it is the only web stack this project can build and host.
 - Public pages read all content through `siteQuery` / `packageQuery` (`src/lib/queries.ts`), backed by server functions using a signed-out client. Why: RLS decides what visitors see, and prices/dates are never hardcoded.
+- `site_settings` is admin-only in the database; `loadSiteContent` reads a fixed list of display columns with the server admin client. Add a column to that list only when visitors should see it. Why: the record also holds tracking IDs and payment settings.
 - Admin screens (`src/routes/admin.*.tsx`) are client-only and talk to the database as the signed-in user; access is enforced by RLS with `has_role(..., 'admin')`. Why: the route guard alone protects nothing.
 - Enquiries are written only by the `submitEnquiry` server function. Why: visitors must never get read or write access to the enquiries table.
 - Uploaded media lives in the private `media` bucket and is served by `/api/public/media/$`. Why: the workspace blocks public buckets.
